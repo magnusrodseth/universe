@@ -185,6 +185,82 @@
       <section class="viewport">
         <canvas id="sky"></canvas>
         <canvas id="grid"></canvas>
+        <button id="btn-explain" class="explain-btn" aria-expanded="false" aria-controls="explainer">
+          what the hell am I watching?
+        </button>
+
+        <div class="explainer" id="explainer" role="dialog" aria-modal="false" aria-labelledby="explainer-title" hidden>
+          <div class="explainer__inner">
+            <header class="explainer__head">
+              <h2 id="explainer-title">What am I watching?</h2>
+              <button id="btn-explain-close" class="explainer__close" aria-label="Close">close</button>
+            </header>
+
+            <ol class="explainer__list">
+              <li class="explainer__step">
+                <span class="explainer__eyebrow">the picture</span>
+                <h3>A tiny solar system, running on real gravity.</h3>
+                <p>
+                  The bright dot in the middle is a star. The specks around it
+                  are rocks, and each one falls around that star the same way
+                  the Earth falls around the Sun. None of it is pre-recorded.
+                  Every dot's next position is worked out from the pull of
+                  everything else, hundreds of times a second.
+                </p>
+              </li>
+
+              <li class="explainer__step">
+                <span class="explainer__eyebrow">where it came from</span>
+                <h3>All of it grew out of one number.</h3>
+                <p>
+                  The seed is 42. That single number decided where every rock
+                  started, how heavy it is, and how fast it was thrown. Nothing
+                  is stored: there is no list of positions anywhere. Change the
+                  seed to 43 and you get a completely different solar system.
+                </p>
+              </li>
+
+              <li class="explainer__step">
+                <span class="explainer__eyebrow">the claim</span>
+                <h3>Run it again and the same universe comes back.</h3>
+                <p>
+                  Not one that looks similar. The same one, with every rock in
+                  the same place, down to the last decimal. That is what
+                  "deterministic" is doing in the title.
+                </p>
+              </li>
+
+              <li class="explainer__step">
+                <span class="explainer__eyebrow">the fingerprint</span>
+                <h3>That orange line of letters identifies the whole thing.</h3>
+                <p>
+                  It squeezes every position and speed in the universe down to
+                  16 characters. Nudge a single rock by a millimetre and the
+                  fingerprint changes completely, so two people can compare
+                  16 characters instead of a million numbers.
+                </p>
+              </li>
+
+              <li class="explainer__step">
+                <span class="explainer__eyebrow">the proof</span>
+                <h3>Two different computers get the same fingerprint.</h3>
+                <p>
+                  The panel on the right runs this universe twice. Once in
+                  Rust, compiled for your machine's own processor. Once in
+                  WebAssembly, inside your browser. Different machines,
+                  different compiled code, and all 22 fingerprints still have
+                  to match. Getting that to be true is the entire project.
+                </p>
+              </li>
+            </ol>
+
+            <div class="explainer__actions">
+              <button id="btn-explain-run" class="btn btn--accent">show me the check</button>
+              <button id="btn-explain-reseed" class="btn">give me a different universe</button>
+            </div>
+          </div>
+        </div>
+
         <div class="viewport__caption">
           <span
             class="tip"

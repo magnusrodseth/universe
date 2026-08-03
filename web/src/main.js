@@ -42,6 +42,11 @@ const ui = {
   verdictOp: el("verdict-op"),
   rows: el("ledger-rows"),
   capScale: el("cap-scale"),
+  explain: el("btn-explain"),
+  explainer: el("explainer"),
+  explainClose: el("btn-explain-close"),
+  explainRun: el("btn-explain-run"),
+  explainReseed: el("btn-explain-reseed"),
 };
 
 let sim = null;
@@ -388,7 +393,53 @@ for (const anchor of document.querySelectorAll(".tip[data-tip]")) {
   anchor.addEventListener("blur", hideTip);
 }
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") tooltip.classList.remove("is-visible");
+  if (e.key !== "Escape") return;
+  tooltip.classList.remove("is-visible");
+  if (!ui.explainer.hidden) closeExplainer();
+});
+
+/* ── the explainer ──────────────────────────────────────────────
+   Rises over the viewport with the disc still visible behind it, so the
+   thing being described stays on screen while you read about it. The two
+   closing actions do rather than tell: one runs the cross-platform check,
+   the other reseeds so you watch a different universe appear.
+   ─────────────────────────────────────────────────────────────── */
+
+function openExplainer() {
+  ui.explainer.hidden = false;
+  // One frame between unhiding and adding the class, or the transition
+  // has nothing to animate from.
+  requestAnimationFrame(() => {
+    ui.explainer.classList.add("is-open");
+    ui.explain.classList.add("is-hidden");
+    ui.explain.setAttribute("aria-expanded", "true");
+    ui.explainClose.focus();
+  });
+}
+
+function closeExplainer() {
+  ui.explainer.classList.remove("is-open");
+  ui.explain.classList.remove("is-hidden");
+  ui.explain.setAttribute("aria-expanded", "false");
+  setTimeout(() => {
+    ui.explainer.hidden = true;
+  }, 280);
+}
+
+ui.explain.addEventListener("click", openExplainer);
+ui.explainClose.addEventListener("click", closeExplainer);
+ui.explainer.addEventListener("click", (e) => {
+  if (e.target === ui.explainer) closeExplainer();
+});
+ui.explainRun.addEventListener("click", () => {
+  closeExplainer();
+  verify();
+});
+ui.explainReseed.addEventListener("click", () => {
+  // A visibly different universe, then straight back to watching it.
+  ui.seed.value = String((parseInt(ui.seed.value, 10) || 0) + 1);
+  rebuild();
+  closeExplainer();
 });
 
 /* ── wiring ─────────────────────────────────────────────────── */

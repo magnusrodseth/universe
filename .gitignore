@@ -9,3 +9,5 @@
 # Rust toolchain, and a project whose thesis is bit-reproducibility should
 # ship a pinned artifact rather than rebuild it on someone else's machine.
 # Regenerate with: make wasm
+.vercel
+.env*

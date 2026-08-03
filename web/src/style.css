@@ -603,3 +603,239 @@ tr.is-fail td.glyph {
     transform: none;
   }
 }
+
+/* ── "what the hell am I watching?" ─────────────────────────────
+   The explainer rises over the viewport rather than opening a centred
+   modal, and keeps a blurred view of the disc behind it. The thing being
+   explained stays on screen while you read about it.
+   ─────────────────────────────────────────────────────────────── */
+
+.explain-btn {
+  position: absolute;
+  left: 50%;
+  bottom: 56px;
+  transform: translateX(-50%);
+  z-index: 4;
+
+  padding: 15px 30px;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--void);
+  background: var(--accent);
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 0 0 0 rgba(255, 217, 163, 0.5), 0 14px 40px rgba(0, 0, 0, 0.55);
+  transition: background 160ms ease, transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: beacon 3.4s ease-out infinite;
+}
+
+.explain-btn:hover {
+  background: #fff0d3;
+  transform: translateX(-50%) translateY(-2px);
+}
+
+.explain-btn:focus-visible {
+  outline: 2px solid var(--sc-b);
+  outline-offset: 3px;
+}
+
+/* A single expanding ring. Enough to catch the eye once, not enough to
+   nag while you are watching the orbits. */
+@keyframes beacon {
+  0%,
+  72% {
+    box-shadow: 0 0 0 0 rgba(255, 217, 163, 0.45), 0 14px 40px rgba(0, 0, 0, 0.55);
+  }
+  100% {
+    box-shadow: 0 0 0 22px rgba(255, 217, 163, 0), 0 14px 40px rgba(0, 0, 0, 0.55);
+  }
+}
+
+.explain-btn.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%) translateY(10px);
+}
+
+.explainer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: flex-end;
+  background: linear-gradient(to top, rgba(6, 7, 12, 0.97) 45%, rgba(6, 7, 12, 0.55));
+  backdrop-filter: blur(3px);
+  overflow: hidden;
+
+  opacity: 0;
+  transition: opacity 260ms ease;
+}
+
+.explainer[hidden] {
+  display: none;
+}
+
+.explainer.is-open {
+  opacity: 1;
+}
+
+.explainer__inner {
+  width: 100%;
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 40px clamp(28px, 6vw, 76px) 34px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--faint) transparent;
+
+  transform: translateY(28px);
+  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.explainer.is-open .explainer__inner {
+  transform: translateY(0);
+}
+
+.explainer__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 20px;
+  padding-bottom: 18px;
+  margin-bottom: 26px;
+  border-bottom: 1px solid var(--rule-bright);
+}
+
+.explainer__head h2 {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: clamp(21px, 2.6vw, 30px);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  color: var(--ink);
+}
+
+.explainer__close {
+  flex: 0 0 auto;
+  width: auto;
+  padding: 7px 15px;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--dim);
+  background: transparent;
+  border: 1px solid var(--rule-bright);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: color 140ms ease, border-color 140ms ease;
+}
+
+.explainer__close:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.explainer__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(272px, 1fr));
+  gap: 26px 40px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.explainer__step {
+  opacity: 0;
+  transform: translateY(14px);
+  animation: step-in 460ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.explainer.is-open .explainer__step:nth-child(1) { animation-delay: 90ms; }
+.explainer.is-open .explainer__step:nth-child(2) { animation-delay: 160ms; }
+.explainer.is-open .explainer__step:nth-child(3) { animation-delay: 230ms; }
+.explainer.is-open .explainer__step:nth-child(4) { animation-delay: 300ms; }
+.explainer.is-open .explainer__step:nth-child(5) { animation-delay: 370ms; }
+
+@keyframes step-in {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* The eyebrow names what kind of statement each step is, so the five of
+   them read as an argument rather than as an arbitrary list. */
+.explainer__eyebrow {
+  display: block;
+  margin-bottom: 8px;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.explainer__step h3 {
+  margin: 0 0 9px;
+  font-family: var(--mono);
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.explainer__step p {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 13.5px;
+  line-height: 1.68;
+  color: var(--dim);
+  max-width: 46ch;
+}
+
+.explainer__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 32px;
+  padding-top: 22px;
+  border-top: 1px solid var(--rule);
+}
+
+.explainer__actions .btn {
+  width: auto;
+  margin-top: 0;
+  padding: 11px 22px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .explain-btn {
+    animation: none;
+  }
+  .explainer__step {
+    opacity: 1;
+    transform: none;
+    animation: none;
+  }
+  .explainer__inner {
+    transform: none;
+  }
+}
+
+/* Five steps in three columns leaves a hole in the second row. Let the
+   last one (the payoff) span the gap, which balances the grid and gives
+   the conclusion the width it deserves. */
+@media (min-width: 1140px) {
+  .explainer__step:last-child {
+    grid-column: span 2;
+  }
+  .explainer__step:last-child p {
+    max-width: 62ch;
+  }
+}
