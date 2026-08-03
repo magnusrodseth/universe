@@ -1,0 +1,12 @@
+[package]
+name = "universe-runner"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "universe"
+path = "src/main.rs"
+
+[dependencies]
+universe-kernel = { workspace = true }

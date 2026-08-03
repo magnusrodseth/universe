@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>UNIVERSE, a deterministic n-body emulator</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2306070c'/%3E%3Ccircle cx='16' cy='16' r='11.5' fill='none' stroke='%23414962' stroke-width='1'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23ffd9a3'/%3E%3Ccircle cx='27.5' cy='16' r='2' fill='%23c6d4ff'/%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700;800&family=Inter+Tight:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main class="apparatus">
+      <!-- ── left rail: identity, controls, live readout ─────────────── -->
+      <aside class="rail rail--left">
+        <header class="mark">
+          <h1 class="mark__word">UNIVERSE</h1>
+          <p class="mark__sub">deterministic n-body emulator</p>
+          <p class="mark__thesis">
+            Every universe here is built from one number. Feed in the same
+            number and you get the same universe back, down to the last bit,
+            on your processor and in your browser.
+          </p>
+        </header>
+
+        <section class="module">
+          <h2 class="module__label">Initial conditions</h2>
+          <div class="field">
+            <label for="in-seed">
+              <span
+                class="tip"
+                tabindex="0"
+                data-tip="One number that decides the whole universe. Change it and you get a completely different one. Type 42 back in and the old one returns, exactly as it was."
+                >seed</span
+              >
+            </label>
+            <input id="in-seed" autocomplete="off" type="number" value="42" min="0" step="1" />
+          </div>
+          <div class="field">
+            <label for="in-count">
+              <span
+                class="tip"
+                tabindex="0"
+                data-tip="How many objects orbit the star. Every body pulls on every other body, so doubling this roughly quadruples the gravity sums per tick."
+                >bodies</span
+              >
+            </label>
+            <input id="in-count" autocomplete="off" type="number" value="400" min="2" max="4000" step="1" />
+          </div>
+          <button id="btn-reset" class="btn">respawn universe</button>
+        </section>
+
+        <section class="module">
+          <h2 class="module__label">Integration</h2>
+          <div class="field field--wide">
+            <label for="in-theta">
+              <span
+                class="tip"
+                tabindex="0"
+                data-tip="A shortcut for gravity. Rather than check every pair of bodies, a distant clump gets treated as one heavy blob sitting at its centre. Bigger angle means bigger blobs, so it runs faster and gets slightly less accurate. Slide to 0 to turn the shortcut off and compute every pair exactly."
+                >opening angle θ</span
+              >
+              <output id="out-theta">0.50</output>
+            </label>
+            <input id="in-theta" autocomplete="off" type="range" min="0" max="100" value="50" />
+            <p class="field__note" id="note-theta">barnes-hut, O(n log n)</p>
+          </div>
+          <div class="field field--wide">
+            <label for="in-speed">
+              <span
+                class="tip"
+                tabindex="0"
+                data-tip="How many steps of physics to run between each drawn picture. Higher means time moves faster, at the cost of more work per frame."
+                >ticks per frame</span
+              >
+              <output id="out-speed">2</output>
+            </label>
+            <input id="in-speed" autocomplete="off" type="range" min="0" max="20" value="2" />
+          </div>
+          <div class="toggles">
+            <label class="toggle">
+              <input id="in-trails" autocomplete="off" type="checkbox" checked /><span
+                class="tip"
+                tabindex="0"
+                data-tip="Fade old frames out slowly instead of wiping them, so each body paints its own orbit as it goes."
+                >trails</span
+              >
+            </label>
+            <button id="btn-play" class="btn btn--accent">pause</button>
+          </div>
+        </section>
+
+        <section class="module module--readout">
+          <h2 class="module__label">Observables</h2>
+          <dl class="readout">
+            <div>
+              <dt>
+                <span
+                  class="tip"
+                  tabindex="0"
+                  data-tip="The universe's own clock, counted in whole numbers. It never reads your computer's clock, which is exactly why the same run can be repeated bit for bit."
+                  >tick</span
+                >
+              </dt>
+              <dd id="stat-tick">0</dd>
+            </div>
+            <div>
+              <dt>
+                <span
+                  class="tip"
+                  tabindex="0"
+                  data-tip="How much time has passed inside the simulation, in Earth years."
+                  >epoch</span
+                >
+              </dt>
+              <dd id="stat-time">0.00 yr</dd>
+            </div>
+            <div>
+              <dt>
+                <span
+                  class="tip"
+                  tabindex="0"
+                  data-tip="How much simulated time a single tick covers. It is fixed when the universe is born and never changes, because a changing step size would break the physics guarantee below."
+                  >Δt</span
+                >
+              </dt>
+              <dd id="stat-dt">····</dd>
+            </div>
+            <div>
+              <dt>
+                <span
+                  class="tip"
+                  tabindex="0"
+                  data-tip="Which method is adding up gravity right now. Naive checks every pair and is exact. Barnes-Hut groups distant bodies and is much faster."
+                  >solver</span
+                >
+              </dt>
+              <dd id="stat-solver">····</dd>
+            </div>
+            <div>
+              <dt>
+                <span
+                  class="tip"
+                  tabindex="0"
+                  data-tip="Total energy is not supposed to change, ever. This shows how far it has wandered from where it started. It wobbles slightly and then stays put rather than creeping upward, and that flatness is the sign the orbits are stable."
+                  >energy drift</span
+                >
+              </dt>
+              <dd id="stat-energy">····</dd>
+            </div>
+            <div>
+              <dt>
+                <span
+                  class="tip"
+                  tabindex="0"
+                  data-tip="How fast the picture is being redrawn, in frames per second."
+                  >frame</span
+                >
+              </dt>
+              <dd id="stat-fps">····</dd>
+            </div>
+          </dl>
+          <div class="hashline">
+            <span class="hashline__label">
+              <span
+                class="tip"
+                tabindex="0"
+                data-tip="The entire universe squashed down to 16 characters. Nudge any single number anywhere in it and this changes completely. Two computers compare these to check they got the same answer."
+                >state hash</span
+              >
+            </span>
+            <span id="stat-hash" class="hashline__value">················</span>
+          </div>
+        </section>
+      </aside>
+
+      <!-- ── viewport ─────────────────────────────────────────────────── -->
+      <section class="viewport">
+        <canvas id="sky"></canvas>
+        <canvas id="grid"></canvas>
+        <div class="viewport__caption">
+          <span
+            class="tip"
+            tabindex="0"
+            id="cap-scale"
+            data-tip="One astronomical unit is the distance from the Earth to the Sun, about 150 million km. The faint rings mark whole units out from the star."
+            >5 AU</span
+          >
+          <span class="viewport__rule"></span>
+          <span
+            class="tip"
+            tabindex="0"
+            data-tip="Colour follows the Harvard spectral sequence that astronomers use for real stars. Blue-white is hot and close in, orange is cooler and further out."
+            >orbital plane, colour by spectral class</span
+          >
+        </div>
+      </section>
+
+      <!-- ── right rail: the determinism ledger ───────────────────────── -->
+      <aside class="rail rail--right">
+        <section class="module module--ledger">
+          <h2 class="module__label">Determinism ledger</h2>
+          <p class="ledger__blurb">
+            One fixed universe (seed 42, 65 bodies, 2000 ticks) gets run twice.
+            Once in Rust on your processor, where <code>cargo test</code> wrote
+            the answers down. Once here in WebAssembly, live. Every line below
+            has to match.
+          </p>
+
+          <div
+            class="ledger__verdict tip"
+            tabindex="0"
+            id="verdict"
+            data-tip="wasm32 is the browser. aarch64 is your Mac's own processor. They are different machines running different compiled code. If all 22 fingerprints agree, they simulated the same universe."
+          >
+            <span class="verdict__arch">wasm32</span>
+            <span class="verdict__op" id="verdict-op">?</span>
+            <span class="verdict__arch">aarch64</span>
+          </div>
+
+          <div class="ledger__scroll">
+            <table class="ledger">
+              <thead>
+                <tr><th>solver</th><th>tick</th><th>state hash</th><th></th></tr>
+              </thead>
+              <tbody id="ledger-rows">
+                <tr class="ledger__empty"><td colspan="4">loading reference…</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <button id="btn-verify" class="btn btn--accent">run check</button>
+          <p class="ledger__status" id="verify-status">not run</p>
+        </section>
+      </aside>
+    </main>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

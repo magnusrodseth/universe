@@ -1,0 +1,16 @@
+{
+  "name": "universe-wasm",
+  "type": "module",
+  "version": "0.1.0",
+  "license": "MIT",
+  "files": [
+    "universe_wasm_bg.wasm",
+    "universe_wasm.js",
+    "universe_wasm.d.ts"
+  ],
+  "main": "universe_wasm.js",
+  "types": "universe_wasm.d.ts",
+  "sideEffects": [
+    "./snippets/*"
+  ]
+}
