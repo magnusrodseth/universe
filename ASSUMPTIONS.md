@@ -51,7 +51,7 @@ disagree with the implementation.
 
 `(bits >> 11) as f64 / 2^53`.
 
-**Why:** both the integer→float conversion and the division by a power of two
+**Why:** both the integer-to-float conversion and the division by a power of two
 are exact in IEEE 754, so this contributes no platform-dependent rounding.
 A modulo-based mapping would be biased and would introduce a division that is
 not exact.
@@ -65,7 +65,8 @@ Positions are `{ sector: [i64; 3], local: [f64; 3] }`, local always in
 
 **Why 2^40:** f64 has a 52-bit significand, so worst-case precision within a
 sector is 2^40 · 2^-52 = 2^-12 m ≈ 0.24 mm. Fine enough for anything short of
-surface detail, and a power of two so that sector↔local conversions are exact
+surface detail, and a power of two so that conversions between sector and
+local coordinates are exact
 rather than rounded.
 
 **Total addressable range:** 2^63 · 2^40 ≈ 1e31 m, against an observable
@@ -73,8 +74,8 @@ universe of ~8.8e26 m across. Four orders of headroom.
 
 **Accepted limitation:** displacement between two *far apart* positions still
 loses absolute precision, because 1e26 ± 1 genuinely does not fit in one f64.
-That is unavoidable and fine: physics only ever runs on near-neighbours within
-a chunk, where full precision holds.
+That is unavoidable and fine. Physics only ever runs on near-neighbours
+within a chunk, where full precision holds.
 
 ---
 
@@ -128,7 +129,7 @@ in the first place, which is the stronger property.
 
 ## A10. Barnes-Hut is the shipped solver; naive O(n²) stays the oracle
 
-`Solver::Naive` is exact: every pair is applied equal-and-opposite, so momentum
+`Solver::Naive` is exact. Every pair is applied equal-and-opposite, so momentum
 is conserved structurally. `Solver::BarnesHut` walks the tree once per body,
 which breaks Newton's third law by construction, so momentum drifts at the
 level of the force error.
@@ -187,7 +188,7 @@ is not approximated, it is destroyed.
 
 **Current status.** The disc scenario still runs at a ratio well above 2. It is
 safe anyway, but for a reason that is a property of the scenario rather than of
-the integrator: no body ever comes near the star. Perihelion stays above
+the integrator. No body ever comes near the star. Perihelion stays above
 0.21 AU while `eps` is 1.2e8 m, a margin of more than 1000x.
 `disc_bodies_stay_far_outside_the_softened_core` pins that reasoning down so it
 cannot rot silently.
@@ -198,7 +199,7 @@ massive body (a cluster, a merger, anything at higher LOD) must either derive
 carry per-species softening. Do not simply raise the body count and assume the
 current parameters hold.
 
-Also unresolved: Plummer is the weakest of the standard softening kernels
+One more thing is unresolved. Plummer is the weakest of the standard kernels
 (Dehnen 2001 measured significantly larger force errors than compact kernels,
 and it perturbs the force at *all* radii rather than going exactly Newtonian
 outside `eps`). Kept for simplicity. Results within a few `eps` are

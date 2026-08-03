@@ -91,7 +91,7 @@ function drawGrid() {
 
   gtx.clearRect(0, 0, w, h);
   gtx.lineWidth = 1;
-  gtx.font = `${9.5 * dpr}px "JetBrains Mono", monospace`;
+  gtx.font = `${10.5 * dpr}px "JetBrains Mono", monospace`;
   gtx.textBaseline = "middle";
 
   gtx.fillStyle = "rgba(126,142,186,0.34)";

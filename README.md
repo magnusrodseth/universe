@@ -40,7 +40,7 @@ across and we want metre-scale detail inside it. One absolute f64 coordinate
 silently loses metres at galactic radius (`1e26 + 1.0 == 1e26`). Splitting it
 keeps sub-millimetre precision locally while addressing ~1e31 m globally.
 
-**Leapfrog, not RK4.** RK4 is more accurate per step and wrong for this: it is
+**Leapfrog, not RK4.** RK4 is more accurate per step and wrong for this. It is
 not symplectic, so orbits spiral over long runs. Leapfrog's energy error
 oscillates within a bound forever, which is what a universe running for 10^12
 ticks actually needs.
@@ -110,7 +110,7 @@ kernels; results within a few softening lengths are unreliable.
 
 ## Next
 
-The architecture is aimed at level-of-detail: a galaxy at LOD 0 is six numbers,
-and zooming promotes it into stars derived from its own seed. That, and the
-chronicle: an append-only log of significant events, which is the thing that
-makes these projects worth running.
+The architecture is aimed at level-of-detail. A galaxy at LOD 0 is six numbers,
+and zooming promotes it into stars derived from its own seed. After that, the
+chronicle, which is an append-only log of significant events. That is the part
+that makes these projects worth running.
