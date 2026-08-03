@@ -50,8 +50,11 @@ impl Vec3 {
         self.x.is_finite() && self.y.is_finite() && self.z.is_finite()
     }
 
-    /// `sqrt` is the only float function allowed in the kernel: IEEE 754
-    /// requires it to be correctly rounded, so it is identical everywhere.
+    /// `sqrt` is correctly rounded under IEEE 754 clause 5, so it is
+    /// identical on every target. That clause also covers `floor`, `ceil`,
+    /// `trunc`, `round`, `abs`, `copysign`, `min` and `max`, plus
+    /// `mul_add` under clause 5.1. The transcendentals are what the kernel
+    /// bans, and `tests/no_transcendentals.rs` enforces it.
     pub fn norm(self) -> f64 {
         self.norm_squared().sqrt()
     }
@@ -94,7 +97,11 @@ pub struct Pos {
 /// `SECTOR_SIZE_M` is a power of two.
 fn normalise_axis(sector: i64, local: f64) -> (i64, f64) {
     let carry = (local / SECTOR_SIZE_M).floor();
-    (sector + carry as i64, local - carry * SECTOR_SIZE_M)
+    // `wrapping_add` for the same reason as `displacement_from`: plain `+`
+    // panics in debug and wraps in release at the edge of the address
+    // space. `carry as i64` saturates rather than wrapping, which Rust
+    // defines, so the float-to-int step is already safe.
+    (sector.wrapping_add(carry as i64), local - carry * SECTOR_SIZE_M)
 }
 
 impl Pos {
@@ -121,10 +128,20 @@ impl Pos {
     /// points genuinely 1e26 m apart the result loses absolute precision,
     /// because that quantity does not fit in an f64 at all.
     pub fn displacement_from(self, other: Pos) -> Vec3 {
+        // `wrapping_sub`, not `-`. Plain subtraction panics on overflow in
+        // debug and wraps in release, which is a debug/release behavioural
+        // divergence inside the kernel. The wasm build is always optimised,
+        // so that would surface as a determinism failure rather than as a
+        // crash. Sectors this far apart give a meaningless answer either
+        // way (see A5); meaningless and identical everywhere is acceptable,
+        // meaningless and profile-dependent is not.
         Vec3::new(
-            (self.sector[0] - other.sector[0]) as f64 * SECTOR_SIZE_M + (self.local.x - other.local.x),
-            (self.sector[1] - other.sector[1]) as f64 * SECTOR_SIZE_M + (self.local.y - other.local.y),
-            (self.sector[2] - other.sector[2]) as f64 * SECTOR_SIZE_M + (self.local.z - other.local.z),
+            self.sector[0].wrapping_sub(other.sector[0]) as f64 * SECTOR_SIZE_M
+                + (self.local.x - other.local.x),
+            self.sector[1].wrapping_sub(other.sector[1]) as f64 * SECTOR_SIZE_M
+                + (self.local.y - other.local.y),
+            self.sector[2].wrapping_sub(other.sector[2]) as f64 * SECTOR_SIZE_M
+                + (self.local.z - other.local.z),
         )
     }
 

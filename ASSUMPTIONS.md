@@ -86,10 +86,24 @@ on every platform we target. Fixed-point would also be deterministic but costs
 range and readability for no gain, given we ban the transcendentals anyway.
 
 **The real risk is not f64, it is libm.** `sin`/`cos`/`exp`/`powf` are *not*
-correctly rounded and differ between macOS libm, glibc, and the wasm shim.
-They are banned from the kernel. `sqrt` is exempt (IEEE requires correct
-rounding). If a law later needs a transcendental, it must come from the pure
-Rust `libm` crate, not `f64::sin`.
+correctly rounded and differ between the three implementations we actually
+compile against: Apple's libm on macOS, glibc on Linux, and the musl-derived
+`libm` crate on `wasm32-unknown-unknown`. Rust's own docs warn that precision
+"can even differ within the same execution from one invocation to the next".
+They are banned from the kernel. If a law later needs one, it must come from
+the pure Rust `libm` crate, not from `f64`.
+
+**Exempt, because IEEE 754 specifies them exactly:** `sqrt`, `floor`, `ceil`,
+`trunc`, `round`, `abs`, `copysign`, `min`, `max` (clause 5), and `mul_add`
+(clause 5.1 `fusedMultiplyAdd`). `mul_add` is a hardware instruction on
+aarch64 and a software call on wasm32, so it is a cross-implementation
+equivalence rather than a shared instruction; if it is ever used for accuracy,
+pin it with a cross-target golden test.
+
+**Enforced, not merely documented.** `tests/no_transcendentals.rs` scans the
+kernel sources for the banned method names. `powi` is on the banned list too:
+LLVM lowers it to repeated multiplication and is free to choose the
+association order.
 
 ---
 
@@ -258,3 +272,47 @@ of concentric rings.
 The interactive viewer runs Barnes-Hut. Proving determinism only for the naive
 path would leave the code people actually watch unverified. Both trajectories
 are recorded, and the browser check diffs all 22 checkpoints.
+
+
+---
+
+## A18. Integer overflow is a determinism bug, not just a crash
+
+`Pos::displacement_from` and `normalise_axis` use `wrapping_sub`/`wrapping_add`
+on the `i64` sector, never plain `-`/`+`.
+
+**Why:** plain arithmetic panics on overflow in debug and wraps in release.
+That is a debug/release behavioural divergence *inside the kernel*, which is
+precisely what the pinned release profile in `Cargo.toml` exists to prevent.
+The wasm build is always optimised, so the divergence would surface as a
+determinism failure rather than as an honest crash.
+
+The displacement between sectors that far apart is numerically meaningless
+either way, as A5 already concedes. Meaningless and identical on every target
+is acceptable. Meaningless and profile-dependent is not.
+
+Found by the literature review (`docs/RESEARCH.md` §6.8) after the code had
+already shipped, which is a good argument for the review having been worth
+running.
+
+---
+
+## A19. PCG would have been the wrong choice, and the reason is worth recording
+
+SplitMix64's finalizer used as `mix(counter)` is a genuine stateless bijection,
+which is exactly what addressable procedural generation needs. The documented
+SplitMix weaknesses all concern `mixGamma` and `split()`, neither of which this
+code uses.
+
+**PCG was the trap.** It is stateful. Seeking to an arbitrary coordinate would
+need an O(log n) jump-ahead plus an injective tuple-to-index map, which would
+have quietly destroyed the addressability property A2 exists to protect.
+
+**Philox** (Salmon et al., SC11) is the credentialed alternative if the
+mixer's statistical quality ever needs defending in writing, at roughly 3x the
+cost.
+
+One claim to avoid: `mix` is a bijection, so it provably never collides where a
+true random source sometimes would. That is inherent to every counter-based
+generator and harmless here, but "strong avalanche" must not drift into
+"statistically indistinguishable from random".
